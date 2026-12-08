@@ -604,11 +604,13 @@ def _resolve_rust_cli_path() -> str | None:
 
     Returns None unless VLLM_USE_RUST_FRONTEND (1 or auto) or VLLM_USE_RUST_BENCH
     is enabled. When enabled, resolves VLLM_RUST_FRONTEND_PATH ("auto" by
-    default) to the actual binary path.
+    default) to the actual binary path. A missing binary is an error, except
+    under VLLM_USE_RUST_FRONTEND=auto alone, where it is None and `vllm serve`
+    falls back to the Python frontend.
     """
-    use_rust = _use_rust_frontend() is not False or bool(
-        int(os.environ.get("VLLM_USE_RUST_BENCH", "0"))
-    )
+    use_rust_frontend = _use_rust_frontend()
+    use_rust_bench = bool(int(os.environ.get("VLLM_USE_RUST_BENCH", "0")))
+    use_rust = use_rust_frontend is not False or use_rust_bench
     raw = os.environ.get("VLLM_RUST_FRONTEND_PATH", "auto")
 
     if not use_rust:
@@ -625,6 +627,8 @@ def _resolve_rust_cli_path() -> str | None:
         candidate = os.path.join(pkg_dir, "vllm-rs")
         if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
             return candidate
+        if use_rust_frontend is None and not use_rust_bench:
+            return None
 
         raise FileNotFoundError(
             "VLLM_RUST_FRONTEND_PATH=auto but the vllm-rs binary was "

@@ -336,8 +336,14 @@ def test_rust_dry_run_timeout_hides_the_arguments(fake_rust, monkeypatch):
     assert "sk-secret" not in str(error.value)
 
 
-def test_rust_dry_run_raises_without_binary(monkeypatch, tmp_path):
+@pytest.mark.parametrize("explicit_path", [True, False])
+def test_rust_dry_run_raises_without_binary(monkeypatch, tmp_path, explicit_path):
     monkeypatch.setenv("VLLM_USE_RUST_FRONTEND", "auto")
-    monkeypatch.setenv("VLLM_RUST_FRONTEND_PATH", str(tmp_path / "missing"))
+    monkeypatch.delenv("VLLM_USE_RUST_BENCH", raising=False)
+    if explicit_path:
+        monkeypatch.setenv("VLLM_RUST_FRONTEND_PATH", str(tmp_path / "missing"))
+    else:
+        monkeypatch.delenv("VLLM_RUST_FRONTEND_PATH", raising=False)
+        monkeypatch.setattr("vllm.envs.os.path.isfile", lambda _: False)
     with pytest.raises(DryRunError):
         rust_dry_run(serve_args(), TEXT)

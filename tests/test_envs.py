@@ -223,6 +223,16 @@ def test_rust_bench_auto_path_missing_fails_fast() -> None:
         environment_variables["VLLM_RUST_FRONTEND_PATH"]()
 
 
+def test_rust_frontend_auto_path_missing_is_none() -> None:
+    """Outside `vllm serve`, `auto` stays unresolved, and `enable_envs_cache`
+    reads the path in every engine process."""
+    with (
+        patch.dict(os.environ, {}, clear=True),
+        patch("vllm.envs.os.path.isfile", return_value=False),
+    ):
+        assert environment_variables["VLLM_RUST_FRONTEND_PATH"]() is None
+
+
 class TestEnvWithChoices:
     """Test cases for env_with_choices function."""
 

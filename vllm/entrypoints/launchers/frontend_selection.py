@@ -168,7 +168,8 @@ def rust_dry_run(args: argparse.Namespace, facts: ModelFacts) -> str | None:
         binary = envs.VLLM_RUST_FRONTEND_PATH
     except FileNotFoundError as e:
         raise DryRunError(e) from e
-    assert binary is not None
+    if binary is None:
+        raise DryRunError("the vllm-rs binary was not found")
     args_dict = rust_frontend_args(_as_served(args), facts.model_config)
     args_json = json.dumps(args_dict, sort_keys=True)
     try:
